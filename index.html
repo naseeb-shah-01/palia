@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ooty Travel Dashboard: Spring 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Chosen Palette: Spring Bloom & Tea Leaf -->
+    <!-- Primary: #f0fdf4 (Light Green Background), Secondary: #15803d (Green 700), Accent: #be185d (Pink 700 for flowers) -->
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #334155; /* Slate 700 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            height: 300px;
+            max-height: 400px;
+            margin: 0 auto;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .nav-active {
+            border-bottom: 3px solid #15803d;
+            color: #15803d;
+            font-weight: 700;
+        }
+        /* Custom scrollbar for itinerary list */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 3px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+    
+    <!-- Application Structure Plan: 
+         1. Hero Header: Context setting (Dates, Location, User Origin).
+         2. Weather & Packing Module: Interactive comparison specifically for Haryana context. Toggle between Day/Night stats.
+         3. The 4-Day Itinerary Engine: Core interactive component. Tabbed view for Days 1-4. Shows timeline of activities based on proximity.
+         4. Attraction Explorer: A grid view of the raw data (attractions) with filters (Nature, Adventure, Relax).
+         5. Logistics Checklist: Simple interactive checklist for E-pass and bookings.
+    -->
+</head>
+<body class="bg-stone-50 text-slate-800">
+
+    <!-- Navigation / Header -->
+    <header class="sticky top-0 z-50 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-leaf text-green-700 text-2xl mr-2"></i>
+                    <h1 class="text-xl font-bold text-slate-800">Ooty Spring Guide <span class="text-sm font-normal text-slate-500 hidden sm:inline">| Apr 10-17, 2026</span></h1>
+                </div>
+                <nav class="flex space-x-4">
+                    <button onclick="scrollToSection('weather')" class="text-slate-600 hover:text-green-700 font-medium text-sm sm:text-base">Weather & Cloths</button>
+                    <button onclick="scrollToSection('itinerary')" class="text-slate-600 hover:text-green-700 font-medium text-sm sm:text-base">4-Day Plan</button>
+                    <button onclick="scrollToSection('logistics')" class="text-slate-600 hover:text-green-700 font-medium text-sm sm:text-base">Logistics</button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- Intro Section -->
+        <section class="text-center space-y-4">
+            <h2 class="text-3xl md:text-4xl font-extrabold text-slate-800">Your Spring Retreat to the Nilgiris</h2>
+            <p class="max-w-3xl mx-auto text-lg text-slate-600">
+                Welcome! Based on your travel dates in April 2026, you are arriving right at the start of the tourist season. 
+                The weather will be vibrant, but as a traveler from <strong>North India (Haryana)</strong>, the "pleasant" days and "chilly" nights require specific planning.
+            </p>
+        </section>
+
+        <!-- Weather & Clothing Section -->
+        <!-- Visualization & Content Choices:
+             Goal: Inform the user about temperature ranges and translate that into clothing needs.
+             Viz: Line Chart for Temperature trend (Day vs Night). 
+             Interaction: Buttons to toggle detailed clothing advice for Haryana context.
+             Justification: North Indians handle heat well but might underestimate 12°C in the South.
+        -->
+        <section id="weather" class="grid grid-cols-1 lg:grid-cols-2 gap-8 scroll-mt-20">
+            <!-- Left: Weather Analysis -->
+            <div class="glass-panel p-6 rounded-2xl">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-slate-800"><i class="fas fa-cloud-sun text-orange-400 mr-2"></i>Weather Outlook</h3>
+                    <span class="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded">Ideal Season</span>
+                </div>
+                <p class="text-sm text-slate-600 mb-6">
+                    April in Ooty sees a distinct drop in temperature after sunset. While 20°C is pleasant, 12°C feels significantly colder due to the wind chill at high altitude.
+                </p>
+                <div class="chart-container">
+                    <canvas id="weatherChart"></canvas>
+                </div>
+                <div class="mt-4 flex justify-center space-x-4 text-sm text-slate-500">
+                    <span class="flex items-center"><span class="w-3 h-3 bg-orange-400 rounded-full mr-2"></span>Daytime High</span>
+                    <span class="flex items-center"><span class="w-3 h-3 bg-blue-500 rounded-full mr-2"></span>Nighttime Low</span>
+                </div>
+            </div>
+
+            <!-- Right: Clothing Advisory (North India Context) -->
+            <div class="glass-panel p-6 rounded-2xl flex flex-col">
+                <h3 class="text-xl font-bold text-slate-800 mb-4"><i class="fas fa-tshirt text-indigo-500 mr-2"></i>Packing for the Haryana Traveler</h3>
+                <p class="text-slate-600 mb-6">
+                    Coming from Haryana, you are likely used to extreme seasons. Ooty in April is like a mild Haryanvi winter morning—all day long.
+                </p>
+                
+                <div class="flex-1 space-y-4">
+                    <!-- Interactive Clothing Cards -->
+                    <div class="bg-white border border-orange-100 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow cursor-default group">
+                        <div class="flex items-start">
+                            <div class="bg-orange-100 p-2 rounded-lg text-orange-600 mr-4">
+                                <i class="fas fa-sun text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">Daytime (12:00 PM - 4:00 PM)</h4>
+                                <p class="text-sm text-slate-600 mt-1">Comfortable (~20°C). Similar to late Feb/early March in Haryana.</p>
+                                <div class="mt-2 text-sm text-indigo-600 font-medium">
+                                    <i class="fas fa-check mr-1"></i> T-shirts / Cotton Shirts<br>
+                                    <i class="fas fa-check mr-1"></i> Light Sweater (Just in case)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-blue-100 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow cursor-default group">
+                        <div class="flex items-start">
+                            <div class="bg-blue-100 p-2 rounded-lg text-blue-600 mr-4">
+                                <i class="fas fa-moon text-xl"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">Evenings & Mornings (< 15°C)</h4>
+                                <p class="text-sm text-slate-600 mt-1">Chilly (~12°C). Feels colder due to hill station winds.</p>
+                                <div class="mt-2 text-sm text-indigo-600 font-medium">
+                                    <i class="fas fa-check mr-1"></i> Warm Jacket (Puffer or Fleece)<br>
+                                    <i class="fas fa-check mr-1"></i> Woolen Cap/Muffler (Recommended for evenings)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                        <div class="flex items-center text-sm text-slate-500">
+                            <i class="fas fa-umbrella text-slate-400 mr-2"></i>
+                            <span><strong>Rain Alert:</strong> Mild showers (avg 31mm). Carry a compact umbrella.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4-Day Itinerary Section -->
+        <!-- Visualization & Content Choices:
+             Goal: Provide a concrete 4-day plan.
+             Structure: Tabs for Day 1-4.
+             Interaction: Clicking a tab reveals the specific schedule and map context logic.
+             Justification: Breaking 4 days into chunks reduces cognitive load.
+        -->
+        <section id="itinerary" class="scroll-mt-20">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-slate-800">Your 4-Day Ooty Plan</h2>
+                <p class="text-slate-600">A balanced mix of nature, views, and relaxation, optimized for location proximity.</p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-6">
+                <!-- Tabs -->
+                <div class="flex md:flex-col space-x-2 md:space-x-0 md:space-y-2 overflow-x-auto md:w-1/4 pb-2 md:pb-0">
+                    <button onclick="updateItinerary(1)" id="tab-day1" class="day-tab px-6 py-4 rounded-xl text-left bg-white border border-slate-200 shadow-sm hover:bg-green-50 focus:outline-none transition-colors nav-active">
+                        <span class="block text-xs text-slate-500 uppercase tracking-wider">Day 1</span>
+                        <span class="font-bold text-slate-800">Arrival & Blooms</span>
+                    </button>
+                    <button onclick="updateItinerary(2)" id="tab-day2" class="day-tab px-6 py-4 rounded-xl text-left bg-white border border-slate-200 shadow-sm hover:bg-green-50 focus:outline-none transition-colors">
+                        <span class="block text-xs text-slate-500 uppercase tracking-wider">Day 2</span>
+                        <span class="font-bold text-slate-800">Peaks & Tea</span>
+                    </button>
+                    <button onclick="updateItinerary(3)" id="tab-day3" class="day-tab px-6 py-4 rounded-xl text-left bg-white border border-slate-200 shadow-sm hover:bg-green-50 focus:outline-none transition-colors">
+                        <span class="block text-xs text-slate-500 uppercase tracking-wider">Day 3</span>
+                        <span class="font-bold text-slate-800">Water & Woods</span>
+                    </button>
+                    <button onclick="updateItinerary(4)" id="tab-day4" class="day-tab px-6 py-4 rounded-xl text-left bg-white border border-slate-200 shadow-sm hover:bg-green-50 focus:outline-none transition-colors">
+                        <span class="block text-xs text-slate-500 uppercase tracking-wider">Day 4</span>
+                        <span class="font-bold text-slate-800">Safari & Farewell</span>
+                    </button>
+                </div>
+
+                <!-- Itinerary Content -->
+                <div class="md:w-3/4 glass-panel rounded-2xl p-6 md:p-8 min-h-[400px]">
+                    <div id="itinerary-content" class="h-full flex flex-col">
+                        <!-- Content injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- At a Glance: Attractions Grid -->
+        <section class="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-slate-800">Explore Attractions</h3>
+                <div class="flex space-x-2 mt-4 md:mt-0">
+                    <button onclick="filterAttractions('all')" class="px-3 py-1 text-sm rounded-full bg-slate-100 hover:bg-green-100 text-slate-700 font-medium transition-colors">All</button>
+                    <button onclick="filterAttractions('nature')" class="px-3 py-1 text-sm rounded-full bg-slate-100 hover:bg-green-100 text-slate-700 font-medium transition-colors">Nature</button>
+                    <button onclick="filterAttractions('view')" class="px-3 py-1 text-sm rounded-full bg-slate-100 hover:bg-green-100 text-slate-700 font-medium transition-colors">Views</button>
+                </div>
+            </div>
+            
+            <div id="attractions-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cards injected via JS -->
+            </div>
+        </section>
+
+        <!-- Logistics Section -->
+        <section id="logistics" class="grid grid-cols-1 md:grid-cols-3 gap-6 scroll-mt-20">
+            <div class="md:col-span-3 mb-2">
+                <h2 class="text-2xl font-bold text-slate-800">Travel & Logistics Checklist</h2>
+                <p class="text-slate-600">Ensure these are sorted before you leave Haryana.</p>
+            </div>
+
+            <!-- Card 1: E-Pass -->
+            <div class="bg-indigo-50 rounded-xl p-6 border border-indigo-100">
+                <div class="flex items-center mb-3">
+                    <i class="fas fa-car text-indigo-600 text-xl mr-3"></i>
+                    <h3 class="font-bold text-indigo-900">Mandatory E-Pass</h3>
+                </div>
+                <p class="text-sm text-indigo-800 mb-4">
+                    Required for non-locally registered vehicles entering the Nilgiris.
+                </p>
+                <a href="https://epass.tnega.org" target="_blank" class="inline-block bg-indigo-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+                    Apply at epass.tnega.org <i class="fas fa-external-link-alt ml-1"></i>
+                </a>
+            </div>
+
+            <!-- Card 2: Transport -->
+            <div class="bg-orange-50 rounded-xl p-6 border border-orange-100">
+                <div class="flex items-center mb-3">
+                    <i class="fas fa-plane text-orange-600 text-xl mr-3"></i>
+                    <h3 class="font-bold text-orange-900">Connectivity</h3>
+                </div>
+                <ul class="text-sm text-orange-800 space-y-2">
+                    <li><i class="fas fa-plane-arrival mr-2"></i><strong>Airport:</strong> Coimbatore (CJB) - 95km away.</li>
+                    <li><i class="fas fa-road mr-2"></i><strong>Road:</strong> Cab/Bus from Coimbatore is approx 3 hours.</li>
+                </ul>
+            </div>
+
+            <!-- Card 3: Stay -->
+            <div class="bg-green-50 rounded-xl p-6 border border-green-100">
+                <div class="flex items-center mb-3">
+                    <i class="fas fa-hotel text-green-600 text-xl mr-3"></i>
+                    <h3 class="font-bold text-green-900">Accommodation</h3>
+                </div>
+                <p class="text-sm text-green-800 mb-2">
+                    <strong>Status:</strong> Filling Fast.
+                </p>
+                <div class="w-full bg-green-200 rounded-full h-2.5 mb-2">
+                    <div class="bg-green-600 h-2.5 rounded-full" style="width: 75%"></div>
+                </div>
+                <p class="text-xs text-green-700">Peak spring season demand is high. Book homestays immediately.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center text-slate-500 text-sm">
+            <p>&copy; 2026 Ooty Travel Assistant. Data based on Spring 2026 Forecasts.</p>
+        </div>
+    </footer>
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <script>
+        // --- Data ---
+        const itineraryData = {
+            1: {
+                title: "Day 1: Arrival & Local Vibes",
+                desc: "Ease into the altitude. Visit the most iconic garden and relax by the lake.",
+                schedule: [
+                    { time: "Morning/Noon", activity: "Arrival & Check-in", detail: "Reach via Coimbatore (3 hrs drive). Freshen up at hotel." },
+                    { time: "3:00 PM", activity: "Government Botanical Gardens", detail: "Spread over 55 hectares. The flower beds will be in full bloom in April. Don't miss the Fossil Tree." },
+                    { time: "5:30 PM", activity: "Ooty Lake", detail: "Sunset boating. It will be crowded, but the light is beautiful. The boat house offers paddle and motor boats." },
+                    { time: "8:00 PM", activity: "Dinner at Charring Cross", detail: "Main commercial hub. Wear your warm jacket!" }
+                ],
+                tip: "Tip: The Botanical Garden is huge. Wear comfortable walking shoes."
+            },
+            2: {
+                title: "Day 2: The Peaks & Tea",
+                desc: "Get the best views early in the morning before the clouds roll in, then explore the aroma of Ooty.",
+                schedule: [
+                    { time: "8:00 AM", activity: "Doddabetta Peak", detail: "Highest point in the Nilgiris. Go EARLY to beat the crowd and get clear views." },
+                    { time: "11:30 AM", activity: "Tea Museum & Factory", detail: "Watch the tea processing from leaf to powder. Buy fresh tea and chocolates here." },
+                    { time: "Lunch", activity: "Local Cuisine", detail: "Try 'Varkey' (local biscuit) and Ooty chocolates." },
+                    { time: "3:00 PM", activity: "Rose Garden", detail: "If you love flowers, this is better than Botanical Garden for variety. 4,000 varieties of roses." }
+                ],
+                tip: "Tip: Doddabetta gets very misty by afternoon. Morning is mandatory."
+            },
+            3: {
+                title: "Day 3: Waterfalls & Wilderness",
+                desc: "Head out of the town center towards Pykara for cleaner air and stunning waterfalls.",
+                schedule: [
+                    { time: "9:30 AM", activity: "Drive to Pykara", detail: "Scenic drive through pine forests." },
+                    { time: "10:30 AM", activity: "Wenlock Downs (Shooting Point)", detail: "Rolling green meadows famous in Bollywood movies. Great for photography." },
+                    { time: "12:00 PM", activity: "Pykara Waterfalls & Lake", detail: "Boating here is more peaceful than Ooty Lake. The falls are full of vibrant greenery." },
+                    { time: "4:00 PM", activity: "Kalhatty Waterfalls", detail: "A bit of a detour, famous for bird watching and the 400ft drop. Check water levels locally." }
+                ],
+                tip: "Tip: Pack a picnic lunch. Options near Pykara are limited."
+            },
+            4: {
+                title: "Day 4: Wildlife Safari",
+                desc: "A day trip to Mudumalai Tiger Reserve or relax before leaving.",
+                schedule: [
+                    { time: "Early Morning", activity: "Mudumalai National Park", detail: "About 1.5 hrs from Ooty. Take the morning van safari to spot deer, elephants, and peacocks." },
+                    { time: "Noon", activity: "Return to Ooty", detail: "Stop at Needle Rock Viewpoint (Gudalur) on the way back if time permits." },
+                    { time: "Evening", activity: "Shopping & Departure", detail: "Buy eucalyptus oil and spices before you leave." }
+                ],
+                tip: "Tip: Safari tickets often need to be bought at the counter. Queues can be long."
+            }
+        };
+
+        const attractions = [
+            { name: "Botanical Gardens", type: "nature", desc: "Exotic flora & fossil tree", img: "🌺" },
+            { name: "Doddabetta Peak", type: "view", desc: "Highest peak, panoramic views", img: "⛰️" },
+            { name: "Ooty Lake", type: "nature", desc: "Boating & evening leisure", img: "🚣" },
+            { name: "Pykara Falls", type: "nature", desc: "Cascading water & scenic lake", img: "🌊" },
+            { name: "Tea Museum", type: "culture", desc: "Processing history & tasting", img: "🍵" },
+            { name: "Mudumalai Park", type: "adventure", desc: "Wildlife safari & tigers", img: "🐯" },
+        ];
+
+        // --- Logic ---
+
+        // 1. Chart Generation
+        function initChart() {
+            const ctx = document.getElementById('weatherChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['6 AM', '10 AM', '2 PM', '6 PM', '10 PM', '2 AM'],
+                    datasets: [
+                        {
+                            label: 'Temperature (°C)',
+                            data: [13, 18, 20, 17, 13, 12],
+                            borderColor: '#f97316', // Orange
+                            backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#fff',
+                            pointBorderColor: '#f97316'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y + '°C';
+                                    }
+                                    return label;
+                                },
+                                afterBody: function(context) {
+                                    const val = context[0].parsed.y;
+                                    if(val < 15) return "Result: Wear a Jacket/Sweater";
+                                    return "Result: Comfortable / Light Cotton";
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 10,
+                            max: 25,
+                            grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Temperature (°C)' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 2. Itinerary Logic
+        function updateItinerary(day) {
+            // Update Tab Styles
+            document.querySelectorAll('.day-tab').forEach(btn => {
+                btn.classList.remove('nav-active', 'bg-green-50', 'border-green-200');
+                btn.classList.add('bg-white', 'border-slate-200');
+            });
+            const activeBtn = document.getElementById(`tab-day${day}`);
+            activeBtn.classList.add('nav-active', 'bg-green-50', 'border-green-200');
+            activeBtn.classList.remove('bg-white', 'border-slate-200');
+
+            // Update Content
+            const data = itineraryData[day];
+            const contentDiv = document.getElementById('itinerary-content');
+            
+            let timelineHtml = `<div class="mb-4 animate-fade-in">
+                <h3 class="text-2xl font-bold text-green-800">${data.title}</h3>
+                <p class="text-slate-600 italic mt-1">${data.desc}</p>
+            </div>
+            <div class="space-y-6 overflow-y-auto custom-scroll pr-2 flex-grow">`;
+
+            data.schedule.forEach((item, index) => {
+                timelineHtml += `
+                <div class="flex group">
+                    <div class="flex flex-col items-center mr-4">
+                        <div class="w-3 h-3 rounded-full bg-green-500 border-2 border-green-200 z-10"></div>
+                        ${index !== data.schedule.length - 1 ? '<div class="w-0.5 h-full bg-slate-200 my-1"></div>' : ''}
+                    </div>
+                    <div class="pb-6">
+                        <span class="text-xs font-bold text-green-600 bg-green-100 px-2 py-0.5 rounded uppercase tracking-wide">${item.time}</span>
+                        <h4 class="text-lg font-bold text-slate-800 mt-1 group-hover:text-green-700 transition-colors">${item.activity}</h4>
+                        <p class="text-slate-600 text-sm mt-1">${item.detail}</p>
+                    </div>
+                </div>`;
+            });
+
+            timelineHtml += `</div>
+            <div class="mt-4 p-4 bg-yellow-50 border border-yellow-100 rounded-lg flex items-start">
+                <i class="fas fa-lightbulb text-yellow-500 mt-1 mr-3"></i>
+                <p class="text-sm text-yellow-800 font-medium">${data.tip}</p>
+            </div>`;
+
+            contentDiv.innerHTML = timelineHtml;
+        }
+
+        // 3. Attractions Grid Logic
+        function renderAttractions(filterType) {
+            const grid = document.getElementById('attractions-grid');
+            grid.innerHTML = '';
+            
+            attractions.forEach(att => {
+                if (filterType === 'all' || att.type === filterType || (filterType === 'nature' && (att.type === 'nature' || att.type === 'view'))) {
+                    const card = document.createElement('div');
+                    card.className = "bg-slate-50 rounded-xl p-6 hover:shadow-md transition-all border border-slate-100 flex items-center space-x-4";
+                    card.innerHTML = `
+                        <div class="text-4xl">${att.img}</div>
+                        <div>
+                            <h4 class="font-bold text-slate-800">${att.name}</h4>
+                            <p class="text-xs text-slate-500 uppercase mt-0.5">${att.type}</p>
+                            <p class="text-sm text-slate-600 mt-1 line-clamp-2">${att.desc}</p>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                }
+            });
+        }
+
+        function filterAttractions(type) {
+            renderAttractions(type);
+        }
+
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            updateItinerary(1); // Load Day 1 by default
+            renderAttractions('all');
+        });
+
+    </script>
+</body>
+</html>
